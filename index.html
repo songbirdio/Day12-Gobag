@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f8f5ef" />
+    <title>Go-Bag: flood season readiness</title>
+
+    <!-- =====================================================
+       CSS: how the page LOOKS
+       Milk paper, white cards, ink buttons, one ocean-blue accent.
+       ===================================================== -->
+    <style>
+      :root {
+        --bg: #f8f5ef;
+        --surface: #ffffff;
+        --ink: #14161a;
+        --muted: #6f6a60;
+        --faint: #a39d90;
+        --line: #e7e1d5;
+        --accent: #1458c7;
+        --accent-soft: #e6eefc;
+        --ok: #137a4b;
+        --ok-soft: #e3f3ea;
+        --warn: #a86500;
+        --warn-soft: #fbf0d9;
+        --bad: #c8382f;
+        --bad-soft: #fbe7e5;
+        --shadow-sm:
+          0 1px 2px rgba(40, 30, 10, 0.06), 0 1px 1px rgba(40, 30, 10, 0.04);
+        --shadow-md: 0 8px 28px rgba(40, 30, 10, 0.09);
+        --shadow-lg: 0 24px 60px rgba(40, 30, 10, 0.18);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html {
+        background: var(--bg);
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding-bottom: 60px;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+        background:
+          radial-gradient(
+            900px 420px at 90% -10%,
+            rgba(20, 88, 199, 0.07),
+            transparent 60%
+          ),
+          radial-gradient(
+            700px 380px at -10% 25%,
+            rgba(200, 170, 110, 0.12),
+            transparent 60%
+          ),
+          var(--bg);
+      }
+      .wrap {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 0 22px;
+      }
+      .wrap > * + * {
+        margin-top: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg.i {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        display: block;
+        flex: none;
+      }
+
+      /* ---------- Header ---------- */
+      header {
+        padding: 34px 0 6px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 10px 0 0;
+        font-size: 42px;
+        line-height: 1.02;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+      h1 .mask {
+        display: inline-block;
+        overflow: hidden;
+        vertical-align: top;
+        padding-bottom: 6px;
+        margin-bottom: -6px;
+      }
+      h1 .mask span {
+        display: inline-block;
+        transform: translateY(110%);
+        animation: rise 0.9s var(--ease) forwards;
+      }
+      h1 .mask:nth-child(2) span {
+        animation-delay: 0.08s;
+        color: var(--faint);
+      }
+      .tagline {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 36ch;
+        animation: fadeUp 0.8s 0.25s var(--ease) backwards;
+      }
+      @keyframes rise {
+        to {
+          transform: none;
+        }
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ---------- Cards ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow-sm);
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.74);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        backdrop-filter: blur(20px) saturate(160%);
+        border: 1px solid rgba(20, 22, 26, 0.07);
+        box-shadow: var(--shadow-md);
+      }
+      .status {
+        padding: 20px;
+      }
+      .k {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .status .big {
+        margin-top: 8px;
+        font-size: 22px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 99px;
+        font-size: 12.5px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .pill.ok {
+        color: var(--ok);
+        background: var(--ok-soft);
+      }
+      .pill.warn {
+        color: var(--warn);
+        background: var(--warn-soft);
+      }
+      .pill.bad {
+        color: var(--bad);
+        background: var(--bad-soft);
+      }
+      .pill.ess {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .loc {
+        position: relative;
+        margin-top: 16px;
+      }
+      .loc svg.i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        margin-top: -9px;
+        color: var(--faint);
+      }
+      .loc input {
+        width: 100%;
+        height: 50px;
+        padding: 0 14px 0 42px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s,
+          background 0.2s;
+      }
+      .loc input:focus {
+        outline: none;
+        border-color: var(--ink);
+        background: var(--surface);
+        box-shadow: 0 0 0 4px rgba(20, 22, 26, 0.07);
+      }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 56px;
+        padding: 0 26px 0 8px;
+        border: none;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.2) inset,
+          0 4px 0 #000,
+          0 14px 30px rgba(20, 22, 26, 0.26);
+        transition:
+          transform 0.15s var(--ease),
+          box-shadow 0.15s var(--ease);
+      }
+      .btn .b {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .btn:active {
+        transform: translateY(3px);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.2) inset,
+          0 1px 0 #000,
+          0 6px 14px rgba(20, 22, 26, 0.26);
+      }
+      .btn.accent {
+        background: var(--accent);
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.3) inset,
+          0 4px 0 #0c3a85,
+          0 14px 30px rgba(20, 88, 199, 0.32);
+      }
+      .btn.accent:active {
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.3) inset,
+          0 1px 0 #0c3a85,
+          0 6px 14px rgba(20, 88, 199, 0.32);
+      }
+      .btn.ghost {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-sm);
+        height: 48px;
+        padding: 0 20px;
+        font-size: 14px;
+      }
+      .btn.ghost:active {
+        transform: scale(0.97);
+      }
+      .btn.danger {
+        color: var(--bad);
+      }
+      .btn.block {
+        width: 100%;
+      }
+      .btn.sm {
+        height: 44px;
+        font-size: 14px;
+        padding: 0 20px 0 6px;
+      }
+      .btn.sm .b {
+        width: 32px;
+        height: 32px;
+      }
+
+      /* ---------- Your turn box ---------- */
+      .your-turn {
+        padding: 18px 20px;
+        border-radius: 18px;
+        border: 1.5px dashed #c9bfa8;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+        background: rgba(255, 255, 255, 0.5);
+      }
+      .your-turn b {
+        color: var(--ink);
+      }
+      .progress-text {
+        font-size: 15px;
+        font-weight: 650;
+        display: flex;
+        justify-content: space-between;
+      }
+      .progress-bar {
+        height: 10px;
+        border-radius: 99px;
+        background: #eee8dc;
+        margin-top: 10px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0;
+        border-radius: 99px;
+        background: var(--accent);
+        transition: width 0.8s var(--ease);
+      }
+
+      /* ---------- Chips ---------- */
+      .chips {
+        display: flex;
+        gap: 8px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        height: 42px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 0.25s,
+          color 0.25s,
+          border-color 0.25s,
+          transform 0.15s var(--ease);
+      }
+      .chip:active {
+        transform: scale(0.95);
+      }
+      .chip.on {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #fff;
+      }
+
+      /* ---------- Categories (accordion) ---------- */
+      .cats {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cat {
+        overflow: hidden;
+      }
+      .cat-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        padding: 16px 18px;
+        border: none;
+        background: none;
+        text-align: left;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      .cat-head .b {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        transition:
+          background 0.3s,
+          color 0.3s,
+          border-color 0.3s;
+      }
+      .cat.open .cat-head .b {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      .cat-title {
+        flex: 1;
+        min-width: 0;
+      }
+      .cat-name {
+        display: block;
+        font-size: 17px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .cat-count {
+        display: block;
+        font-size: 13px;
+        color: var(--faint);
+        margin-top: 2px;
+      }
+      .chev {
+        transition: transform 0.5s var(--ease);
+        color: var(--faint);
+      }
+      .cat.open .chev {
+        transform: rotate(180deg);
+      }
+      .cat-body {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.55s var(--ease);
+      }
+      .cat.open .cat-body {
+        grid-template-rows: 1fr;
+      }
+      .cat-inner {
+        overflow: hidden;
+        min-height: 0;
+        padding: 0 18px;
+      }
+      .cat.open .cat-inner {
+        padding-bottom: 8px;
+      }
+
+      /* ---------- Items ---------- */
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+        transition: background 0.4s;
+        view-transition-class: row;
+      }
+      .check {
+        width: 30px;
+        height: 30px;
+        flex: none;
+        border-radius: 50%;
+        border: 1.8px solid #cfc6b3;
+        background: var(--surface);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+        color: #fff;
+        transition:
+          background 0.3s,
+          border-color 0.3s,
+          transform 0.15s var(--ease);
+      }
+      .check svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .check path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 0.45s 0.08s var(--ease);
+      }
+      .check:active {
+        transform: scale(0.88);
+      }
+      .item.packed .check {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .item.packed .check path {
+        stroke-dashoffset: 0;
+      }
+      .item-main {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        background: none;
+        padding: 4px 0;
+        text-align: left;
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .item-name {
+        font-size: 15.5px;
+        font-weight: 520;
+        background: linear-gradient(currentColor, currentColor) no-repeat 0
+          58% / 0% 1.5px;
+        transition:
+          background-size 0.5s var(--ease),
+          color 0.4s;
+      }
+      .item.packed .item-name {
+        color: var(--faint);
+        background-size: 100% 1.5px;
+      }
+      .item-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .item-meta:empty {
+        display: none;
+      }
+      .item-meta .pill {
+        padding: 3px 9px;
+        font-size: 11.5px;
+      }
+      .item-meta .note {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .add-item {
+        display: flex;
+        gap: 10px;
+        padding: 12px 0 8px;
+        border-top: 1px solid var(--line);
+      }
+      .add-item input {
+        flex: 1;
+        min-width: 0;
+        height: 46px;
+        padding: 0 14px;
+        border-radius: 14px;
+        border: 1px dashed #cfc6b3;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .add-item input:focus {
+        outline: none;
+        border: 1px solid var(--ink);
+        background: var(--surface);
+      }
+      .add-item input.bad {
+        border-color: var(--bad);
+        animation: shake 0.4s;
+      }
+      .add-btn {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: none;
+        background: var(--ink);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: transform 0.15s var(--ease);
+      }
+      .add-btn:active {
+        transform: scale(0.9);
+      }
+      @keyframes shake {
+        25% {
+          transform: translateX(-5px);
+        }
+        75% {
+          transform: translateX(5px);
+        }
+      }
+
+      .tools {
+        display: grid;
+        gap: 10px;
+        padding-top: 6px;
+      }
+      .tools .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      /* ---------- Dialogs ---------- */
+      dialog {
+        border: none;
+        padding: 0;
+        background: transparent;
+        color: var(--ink);
+        width: 100%;
+        max-width: 560px;
+        margin: auto auto 0;
+        max-height: 94vh;
+        overflow: visible;
+      }
+      dialog::backdrop {
+        background: rgba(30, 24, 12, 0.38);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+      }
+      dialog[open] {
+        animation: sheetIn 0.55s var(--ease);
+      }
+      dialog[open]::backdrop {
+        animation: fadeIn 0.35s ease;
+      }
+      @keyframes sheetIn {
+        from {
+          transform: translateY(60px) scale(0.98);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+      }
+      .sheet {
+        max-height: 92vh;
+        overflow-y: auto;
+        padding: 12px 22px calc(26px + env(safe-area-inset-bottom));
+        border-radius: 28px 28px 0 0;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-bottom: none;
+        box-shadow: var(--shadow-lg);
+      }
+      .grab {
+        width: 40px;
+        height: 5px;
+        border-radius: 9px;
+        background: #d9d1c0;
+        margin: 0 auto 18px;
+      }
+      .sheet h2 {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .sheet .sub {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin: 16px 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .field {
+        width: 100%;
+        height: 52px;
+        padding: 0 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+      }
+      .field:focus {
+        outline: none;
+        border-color: var(--ink);
+        box-shadow: 0 0 0 4px rgba(20, 22, 26, 0.07);
+      }
+      .field.bad {
+        border-color: var(--bad);
+        animation: shake 0.4s;
+      }
+      .actions {
+        display: grid;
+        gap: 12px;
+        margin-top: 22px;
+      }
+      .switch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .switch small {
+        display: block;
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 2px;
+        text-align: left;
+      }
+      .track {
+        width: 46px;
+        height: 28px;
+        border-radius: 99px;
+        background: #ddd5c6;
+        position: relative;
+        flex: none;
+        transition: background 0.3s;
+      }
+      .track::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform 0.35s var(--ease);
+      }
+      .switch[aria-checked="true"] .track {
+        background: var(--accent);
+      }
+      .switch[aria-checked="true"] .track::after {
+        transform: translateX(18px);
+      }
+
+      /* ---------- Go mode ---------- */
+      .go-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .go-item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        padding: 18px;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+        font: inherit;
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--ink);
+        text-align: left;
+        cursor: pointer;
+        transition: transform 0.15s var(--ease);
+      }
+      .go-item:active {
+        transform: scale(0.98);
+      }
+      .go-item .check {
+        width: 36px;
+        height: 36px;
+        pointer-events: none;
+      }
+      .go-done {
+        text-align: center;
+        padding: 34px 10px 10px;
+      }
+      .go-done .ring {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+      .go-done .ring svg.i {
+        width: 34px;
+        height: 34px;
+        stroke-width: 2.2;
+      }
+      .go-done h3 {
+        margin: 0 0 6px;
+        font-size: 22px;
+      }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(28px + env(safe-area-inset-bottom));
+        z-index: 100;
+        transform: translate(-50%, 30px);
+        opacity: 0;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 13px 18px 13px 20px;
+        border-radius: 14px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        box-shadow: var(--shadow-lg);
+        transition:
+          transform 0.45s var(--ease),
+          opacity 0.3s;
+        max-width: 92vw;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .toast button {
+        border: none;
+        background: none;
+        color: #8fb8ff;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 4px;
+      }
+
+      /* ---------- View transitions (filter changes) ---------- */
+      ::view-transition-group(*.row) {
+        animation-duration: 0.5s;
+        animation-timing-function: var(--ease);
+      }
+      ::view-transition-old(*.row):only-child {
+        animation: vtOut 0.3s ease both;
+      }
+      ::view-transition-new(*.row):only-child {
+        animation: vtIn 0.5s var(--ease) both;
+      }
+      @keyframes vtIn {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+      }
+      @keyframes vtOut {
+        to {
+          opacity: 0;
+          transform: translateX(-12px);
+        }
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation-duration: 0.01ms;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::view-transition-group(*) {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- =====================================================
+       HTML: the STRUCTURE of the page.
+       Only the outline is here. The categories and items are
+       BUILT by JavaScript, one element at a time.
+       ===================================================== -->
+    <div class="wrap">
+      <header>
+        <div class="eyebrow">Flood season</div>
+        <h1>
+          <span class="mask"><span>Go</span></span
+          ><span class="mask"><span>-Bag</span></span>
+        </h1>
+        <p class="tagline">
+          Pack it before the water rises. Check it off, keep it fresh, grab it
+          fast.
+        </p>
+      </header>
+
+      <section class="card status">
+        <div class="status-row">
+          <div>
+            <div class="k">Last checked</div>
+            <div class="big" id="lastText">Never</div>
+          </div>
+          <span class="pill warn" id="lastPill">Check now</span>
+        </div>
+        <div class="loc">
+          <span id="locIcon"></span
+          ><input
+            id="locIn"
+            maxlength="60"
+            placeholder="Where is your bag kept?"
+            aria-label="Where is your bag kept"
+          />
+        </div>
+        <div class="tools" style="margin-top: 16px">
+          <button class="btn ghost block" type="button" id="checkedBtn">
+            I checked my bag today
+          </button>
+        </div>
+      </section>
+
+      <button
+        class="btn accent block"
+        type="button"
+        id="goBtn"
+        style="padding: 0 26px 0 8px"
+      >
+        <span class="b" id="goIcon"></span>Grab and go mode
+      </button>
+
+      <!-- =====================================================
+         YOUR TURN lives here. Read updateProgress() in the code.
+         ===================================================== -->
+      <div class="your-turn" id="progress">
+        <b>Your turn:</b> show how many items are packed here, like "6 of 10
+        packed" with a progress bar. The code for it goes inside
+        <b>updateProgress()</b> in the script. Everything else is already wired
+        up.
+      </div>
+
+      <div class="chips" id="filters">
+        <button class="chip on" type="button" data-f="all">All</button>
+        <button class="chip" type="button" data-f="todo">To pack</button>
+        <button class="chip" type="button" data-f="packed">Packed</button>
+      </div>
+
+      <div class="cats" id="cats"></div>
+
+      <div class="tools">
+        <div class="row">
+          <button class="btn ghost" type="button" id="copyBtn">
+            Copy what is left
+          </button>
+          <button class="btn ghost" type="button" id="uncheckBtn">
+            Uncheck all
+          </button>
+        </div>
+        <button class="btn ghost" type="button" id="defaultsBtn">
+          Restore the starter list
+        </button>
+      </div>
+    </div>
+
+    <!-- Item details sheet -->
+    <dialog id="dlg">
+      <form class="sheet" id="form" autocomplete="off">
+        <div class="grab"></div>
+        <h2>Edit item</h2>
+        <label for="fName">Name</label>
+        <input class="field" id="fName" maxlength="60" />
+        <label for="fDate">Check or replace by (optional)</label>
+        <input class="field" id="fDate" type="date" />
+        <label for="fNote">Note (optional)</label>
+        <input
+          class="field"
+          id="fNote"
+          maxlength="50"
+          placeholder="e.g. expires in March"
+        />
+        <button
+          class="switch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          id="fEss"
+        >
+          <span>Essential<small>Shows up in Grab and go mode</small></span
+          ><span class="track"></span>
+        </button>
+        <div class="actions">
+          <button class="btn block" type="submit" style="padding: 0 26px">
+            <span class="b" id="saveIcon"></span>Save
+          </button>
+          <button class="btn ghost danger block" type="button" id="delBtn">
+            Delete this item
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Grab and go mode -->
+    <dialog id="goDlg">
+      <div class="sheet">
+        <div class="grab"></div>
+        <h2>Grab and go</h2>
+        <p class="sub">
+          Your essentials that are not packed yet. Tap each one as you put it in
+          the bag.
+        </p>
+        <div class="go-list" id="goList"></div>
+        <div class="actions">
+          <button class="btn ghost block" type="button" id="goClose">
+            Close
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- =====================================================
+       JavaScript: the BRAIN of the app
+
+       Today's lesson is THE DOM. The DOM is the live "tree" of every
+       element on the page. JavaScript can find elements, create new ones,
+       change them, and react when you tap them.
+
+       The five DOM tools you will meet today:
+         document.getElementById("x")        find ONE element by its id
+         document.createElement("div")       make a brand new element
+         parent.append(child)                put it on the page
+         element.classList.toggle("packed")  switch a CSS class on or off
+         element.addEventListener("click", fn)   run fn when it is tapped
+
+       CODE TOUR (read in this order):
+         1. THE DATA          items is an array of objects
+         2. el()              a tiny helper that creates elements
+         3. buildItem()       creates one checklist row, wires up its events
+         4. refreshRow()      updates a row using classList.toggle
+         5. togglePacked()    what happens when you tick a box
+         6. applyFilter()     show / hide rows
+         7. updateProgress()  YOUR TURN
+         8. Grab and go mode
+         9. Start
+
+       Tip: in the browser console, type  items  to see your data.
+       ===================================================== -->
+    <script>
+      "use strict";
+
+      // =====================================================
+      // 1. THE DATA
+      // Every item in your bag is one OBJECT inside the items ARRAY:
+      //   { id: "i1", cat: "docs", name: "First-aid kit", packed: false,
+      //     essential: true, checkBy: "2026-12-30", note: "" }
+      // =====================================================
+      let items = [];
+      const state = {
+        location: "",
+        lastChecked: "",
+        open: ["docs", "health"],
+        filter: "all",
+      };
+
+      const CATS = [
+        { id: "docs", name: "Documents", icon: "doc" },
+        { id: "health", name: "Health", icon: "cross" },
+        { id: "power", name: "Power and light", icon: "bolt" },
+        { id: "food", name: "Food and water", icon: "drop" },
+        { id: "clothes", name: "Clothing", icon: "shirt" },
+        { id: "plans", name: "Money and plans", icon: "wallet" },
+      ];
+
+      // The starter list: [category, name, essential?]
+      const DEFAULTS = [
+        ["docs", "ID and key documents in a waterproof pouch", true],
+        ["docs", "Emergency contacts written on paper", true],
+        ["docs", "Copies of land, rent or insurance papers", false],
+        ["health", "First-aid kit", true],
+        ["health", "Your regular medicines (a week's supply)", true],
+        ["health", "Painkillers and rehydration salts", false],
+        ["health", "Mosquito repellent", false],
+        ["health", "Hand sanitiser and face masks", false],
+        ["power", "Torch with spare batteries", true],
+        ["power", "Power bank, fully charged", true],
+        ["power", "Phone charger and cable", false],
+        ["power", "Whistle", false],
+        ["power", "Small battery radio", false],
+        ["food", "Drinking water (bottles or sachets)", true],
+        ["food", "Dry snacks: biscuits, groundnuts, tinned fish", false],
+        ["food", "Water purification tablets", false],
+        ["food", "Cup, spoon and tin opener", false],
+        ["clothes", "Waterproof bag to carry everything", true],
+        ["clothes", "A change of clothes", false],
+        ["clothes", "Rain jacket or poncho", false],
+        ["clothes", "Rubber boots or strong sandals", false],
+        ["clothes", "Wrapper or light blanket", false],
+        ["plans", "Cash in small notes", true],
+        ["plans", "Notes on the nearest higher ground or shelter", true],
+        ["plans", "A family meeting point, written down", false],
+      ];
+      const RECHECK_DAYS = 90; // how often you should re-check the bag (change it if you like)
+
+      // ---------- small helpers ----------
+      const $ = (id) => document.getElementById(id); // DOM tool 1: find one element by its id
+      const reduceMotion = () =>
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const uid = () =>
+        "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const toISO = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const parse = (iso) => {
+        const [y, m, d] = iso.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      };
+      const today = () => toISO(new Date());
+      const daysBetween = (a, b) =>
+        Math.round((parse(b) - parse(a)) / 86400000); // negative = in the past
+      const dateFmt = new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+      });
+      const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+      const ICONS = {
+        doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+        cross: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
+        bolt: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+        drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+        shirt:
+          '<path d="M8 4L3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
+        wallet:
+          '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3M16 14h.01"/>',
+        chev: '<path d="M6 9l6 6 6-6"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        pin: '<path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+        bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+      };
+      const icon = (name) =>
+        `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
+      const CHECK_SVG =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+      // Saving in the browser
+      const KEY = "gobag_v1";
+      function load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(KEY));
+          if (saved?.items) {
+            items = saved.items;
+            Object.assign(state, saved.state, { filter: "all" });
+            return;
+          }
+        } catch {
+          /* start fresh */
+        }
+        seedDefaults();
+      }
+      function save() {
+        try {
+          localStorage.setItem(KEY, JSON.stringify({ items, state }));
+        } catch {
+          toast("Could not save on this device");
+        }
+      }
+      function seedDefaults() {
+        items = DEFAULTS.map(([cat, name, essential]) => ({
+          id: uid(),
+          cat,
+          name,
+          packed: false,
+          essential,
+          checkBy: "",
+          note: "",
+        }));
+      }
+
+      function withTransition(change) {
+        if (!document.startViewTransition || reduceMotion()) return change();
+        return document.startViewTransition(change);
+      }
+
+      // =====================================================
+      // 2. el(): a tiny helper that CREATES an element
+      // Without it, every element takes 3-4 lines. With it, one line:
+      //     el("span", "pill ok", "Packed")   makes   <span class="pill ok">Packed</span>
+      // =====================================================
+      function el(tag, className, text) {
+        const node = document.createElement(tag); // DOM tool 2: make a new element
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+      const pill = (text, kind) => el("span", "pill " + kind, text);
+      const findItem = (id) => items.find((i) => i.id === id);
+      const rowFor = (id) => document.querySelector(`.item[data-id="${id}"]`);
+
+      // How soon is the "check by" date? Returns the words and the colour.
+      function dateStatus(iso) {
+        const d = daysBetween(today(), iso);
+        if (d < 0) return { text: "Past its date", kind: "bad" };
+        if (d === 0) return { text: "Check today", kind: "warn" };
+        if (d <= 30)
+          return { text: `Check in ${plural(d, "day")}`, kind: "warn" };
+        return { text: `Check by ${dateFmt.format(parse(iso))}`, kind: "ok" };
+      }
+
+      // =====================================================
+      // 3. buildItem(): creates ONE checklist row and gives it its events.
+      // Read it slowly: make elements, put them inside each other,
+      // then tell each button what to do when it is tapped.
+      // =====================================================
+      function buildItem(item) {
+        const row = el("div", "item"); // the whole row
+        row.dataset.id = item.id; // remember which item this row belongs to
+        row.style.setProperty("view-transition-name", "it-" + item.id);
+
+        const check = el("button", "check"); // the round tick box
+        check.type = "button";
+        check.setAttribute("role", "checkbox");
+        check.setAttribute("aria-label", "Packed");
+        check.innerHTML = CHECK_SVG;
+
+        const main = el("button", "item-main"); // the name (tap it to edit)
+        main.type = "button";
+        main.append(el("span", "item-name"), el("span", "item-meta"));
+
+        row.append(check, main); // DOM tool 3: put children inside the row
+
+        // DOM tool 5: events. "When this is tapped, run this function."
+        check.addEventListener("click", () => togglePacked(item.id));
+        main.addEventListener("click", () => openDetails(item.id));
+
+        refreshRow(row, item);
+        return row;
+      }
+
+      // =====================================================
+      // 4. refreshRow(): makes a row match its data.
+      // classList.toggle("packed", true)  adds the class "packed"
+      // classList.toggle("packed", false) removes it
+      // The CSS does the rest: the tick draws itself and the name gets a line through it.
+      //
+      //   BREAK IT: change item.packed on the first line to !item.packed. Every row flips.
+      // =====================================================
+      function refreshRow(row, item) {
+        row.classList.toggle("packed", item.packed); // DOM tool 4
+        row
+          .querySelector(".check")
+          .setAttribute("aria-checked", String(item.packed));
+        row.querySelector(".item-name").textContent = item.name;
+
+        const meta = row.querySelector(".item-meta");
+        meta.replaceChildren(); // empty it, then refill it
+        if (item.essential) meta.append(pill("Essential", "ess"));
+        if (item.checkBy) {
+          const s = dateStatus(item.checkBy);
+          meta.append(pill(s.text, s.kind));
+        }
+        if (item.note) meta.append(el("span", "note", item.note));
+      }
+
+      // =====================================================
+      // 5. togglePacked(): what happens when you tick or untick a box
+      // =====================================================
+      function togglePacked(id) {
+        const item = findItem(id);
+        item.packed = !item.packed; // true becomes false, false becomes true
+        const row = rowFor(id);
+        refreshRow(row, item);
+        if (item.packed && !reduceMotion()) {
+          row
+            .querySelector(".check")
+            .animate(
+              [
+                { transform: "scale(0.7)" },
+                { transform: "scale(1.22)" },
+                { transform: "scale(1)" },
+              ],
+              { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" },
+            );
+        }
+        changed();
+        if (state.filter !== "all") withTransition(applyFilter); // the row glides out of view
+      }
+
+      // Builds a whole category: a header button plus a body that opens and closes
+      function buildCategory(cat) {
+        const section = el(
+          "section",
+          "card cat" + (state.open.includes(cat.id) ? " open" : ""),
+        );
+        section.dataset.cat = cat.id;
+
+        const head = el("button", "cat-head");
+        head.type = "button";
+        head.innerHTML = `<span class="b">${icon(cat.icon)}</span><span class="cat-title"><span class="cat-name">${cat.name}</span><span class="cat-count"></span></span><span class="chev">${icon("chev")}</span>`;
+
+        const body = el("div", "cat-body");
+        const inner = el("div", "cat-inner");
+        items
+          .filter((i) => i.cat === cat.id)
+          .forEach((item) => inner.append(buildItem(item)));
+
+        // The "add your own item" form at the bottom of each category
+        const form = el("form", "add-item");
+        const input = el("input");
+        input.placeholder = "Add your own item";
+        input.maxLength = 60;
+        input.setAttribute("aria-label", "Add an item to " + cat.name);
+        const add = el("button", "add-btn");
+        add.type = "submit";
+        add.innerHTML = icon("plus");
+        add.setAttribute("aria-label", "Add");
+        form.append(input, add);
+        inner.append(form);
+        body.append(inner);
+        section.append(head, body);
+
+        head.addEventListener("click", () => {
+          const open = section.classList.toggle("open"); // open or close the category
+          state.open = open
+            ? [...new Set([...state.open, cat.id])]
+            : state.open.filter((id) => id !== cat.id);
+          save();
+        });
+        form.addEventListener("submit", (e) => {
+          e.preventDefault(); // stop the page from reloading
+          const name = input.value.trim();
+          if (!name) {
+            input.classList.add("bad");
+            setTimeout(() => input.classList.remove("bad"), 500);
+            return;
+          }
+          const item = {
+            id: uid(),
+            cat: cat.id,
+            name,
+            packed: false,
+            essential: false,
+            checkBy: "",
+            note: "",
+          };
+          items.push(item);
+          const row = buildItem(item);
+          inner.insertBefore(row, form); // put the new row just above the form
+          if (!reduceMotion())
+            row.animate(
+              [
+                { opacity: 0, transform: "translateY(-10px)" },
+                { opacity: 1, transform: "none" },
+              ],
+              { duration: 450, easing: "cubic-bezier(.22,1,.36,1)" },
+            );
+          input.value = "";
+          input.focus();
+          changed();
+        });
+        return section;
+      }
+
+      function drawAll() {
+        const box = $("cats");
+        box.replaceChildren(...CATS.map(buildCategory)); // build every category and put them on the page
+        applyFilter();
+        changed(false);
+      }
+
+      // The small line under each category name: "5 items"
+      function updateCounts() {
+        for (const section of $("cats").children) {
+          const n = items.filter((i) => i.cat === section.dataset.cat).length;
+          section.querySelector(".cat-count").textContent = plural(n, "item");
+        }
+      }
+
+      // Called every time anything changes. One place, so nothing gets forgotten.
+      function changed(saveToo = true) {
+        if (saveToo) save();
+        updateCounts();
+        updateProgress();
+        updateStatus();
+      }
+
+      // =====================================================
+      // 6. applyFilter(): shows or hides rows. Nothing is rebuilt.
+      // row.hidden = true hides it. row.hidden = false shows it.
+      // =====================================================
+      function applyFilter() {
+        const f = state.filter;
+        document
+          .querySelectorAll("#filters .chip")
+          .forEach((c) => c.classList.toggle("on", c.dataset.f === f));
+        for (const section of $("cats").children) {
+          let visible = 0;
+          for (const row of section.querySelectorAll(".item")) {
+            const item = findItem(row.dataset.id);
+            const show =
+              f === "all" ||
+              (f === "todo" && !item.packed) ||
+              (f === "packed" && item.packed);
+            row.hidden = !show;
+            if (show) visible++;
+          }
+          section.querySelector(".add-item").hidden = f !== "all"; // only add new items from the "All" view
+          section.hidden = f !== "all" && visible === 0; // hide a category with nothing to show
+        }
+      }
+      $("filters").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-f]");
+        if (!chip) return;
+        state.filter = chip.dataset.f;
+        withTransition(applyFilter);
+      });
+
+      // =====================================================
+      // 7. updateProgress(): YOUR TURN
+      //
+      // This function already runs every time something changes. Right now it does nothing.
+      // Your job: show "6 of 10 packed" and a progress bar inside the box with id "progress".
+      //
+      // Hints, step by step:
+      //   1. Count the packed items:  const packed = items.filter((i) => i.packed).length;
+      //   2. Count all items:         const total = items.length;
+      //   3. Work out the percentage: const percent = total ? Math.round((packed / total) * 100) : 0;
+      //   4. Put it on the page. The CSS is ready for these class names:
+      //
+      //      $("progress").className = "";      // removes the dashed "your turn" box
+      //      $("progress").innerHTML = `
+      //        <div class="progress-text"><span>${packed} of ${total} packed</span><span>${percent}%</span></div>
+      //        <div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>`;
+      //
+      //   Bonus: make the bar turn green when percent is 100.
+      // =====================================================
+      function updateProgress() {
+        // write your code here
+      }
+
+      // The "Last checked" card at the top
+      function updateStatus() {
+        const text = $("lastText"),
+          tag = $("lastPill");
+        if (!state.lastChecked) {
+          text.textContent = "Never";
+          tag.textContent = "Check now";
+          tag.className = "pill warn";
+          return;
+        }
+        const days = daysBetween(state.lastChecked, today());
+        text.textContent =
+          days === 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
+        if (days <= RECHECK_DAYS - 30) {
+          tag.textContent = "On track";
+          tag.className = "pill ok";
+        } else if (days <= RECHECK_DAYS) {
+          tag.textContent = "Due soon";
+          tag.className = "pill warn";
+        } else {
+          tag.textContent = "Overdue";
+          tag.className = "pill bad";
+        }
+      }
+      $("checkedBtn").addEventListener("click", () => {
+        state.lastChecked = today();
+        changed();
+        toast("Nice. Bag checked today.");
+      });
+      $("locIn").addEventListener("input", (e) => {
+        state.location = e.target.value;
+        save();
+      });
+
+      // ---------- The edit sheet ----------
+      const dlg = $("dlg");
+      let editingId = null;
+      function openDetails(id) {
+        const item = findItem(id);
+        editingId = id;
+        $("fName").value = item.name;
+        $("fDate").value = item.checkBy;
+        $("fNote").value = item.note;
+        $("fEss").setAttribute("aria-checked", String(item.essential));
+        $("fName").classList.remove("bad");
+        dlg.showModal();
+      }
+      $("fEss").addEventListener("click", (e) => {
+        const b = e.currentTarget;
+        b.setAttribute(
+          "aria-checked",
+          String(b.getAttribute("aria-checked") !== "true"),
+        );
+      });
+      $("form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = $("fName").value.trim();
+        if (!name) {
+          $("fName").classList.add("bad");
+          return;
+        }
+        const item = findItem(editingId);
+        Object.assign(item, {
+          name,
+          checkBy: $("fDate").value,
+          note: $("fNote").value.trim(),
+          essential: $("fEss").getAttribute("aria-checked") === "true",
+        });
+        refreshRow(rowFor(editingId), item);
+        dlg.close();
+        changed();
+      });
+
+      // Undo: we keep a text copy of the data before a big change
+      let undoCopy = null;
+      function rememberForUndo() {
+        undoCopy = JSON.stringify({ items, state });
+      }
+      function undo() {
+        if (!undoCopy) return;
+        const saved = JSON.parse(undoCopy);
+        undoCopy = null;
+        items = saved.items;
+        Object.assign(state, saved.state, { filter: state.filter });
+        withTransition(drawAll);
+        toast("Undone");
+      }
+      $("delBtn").addEventListener("click", () => {
+        const item = findItem(editingId);
+        rememberForUndo();
+        items = items.filter((i) => i.id !== editingId); // keep everything EXCEPT this item
+        dlg.close();
+        withTransition(drawAll);
+        toast(`"${item.name.slice(0, 28)}" deleted`, "Undo", undo);
+      });
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+
+      // ---------- Tools at the bottom ----------
+      $("uncheckBtn").addEventListener("click", () => {
+        if (!items.some((i) => i.packed)) return toast("Nothing is packed yet");
+        rememberForUndo();
+        items.forEach((i) => {
+          i.packed = false;
+        });
+        withTransition(drawAll);
+        toast("Everything unchecked", "Undo", undo);
+      });
+      $("defaultsBtn").addEventListener("click", () => {
+        rememberForUndo();
+        seedDefaults();
+        withTransition(drawAll);
+        toast("Starter list restored", "Undo", undo);
+      });
+      $("copyBtn").addEventListener("click", async () => {
+        const left = items.filter((i) => !i.packed);
+        if (!left.length) return toast("Everything is packed");
+        const lines = CATS.map((c) => {
+          const mine = left.filter((i) => i.cat === c.id);
+          return mine.length
+            ? `${c.name}\n${mine.map((i) => `- ${i.name}`).join("\n")}`
+            : "";
+        }).filter(Boolean);
+        const text = `Go-bag: still to pack\n\n${lines.join("\n\n")}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("List copied. Paste it anywhere.");
+        } catch {
+          toast("Could not copy");
+        }
+      });
+
+      // =====================================================
+      // 8. GRAB AND GO MODE
+      // A big, simple list of your essentials that are not packed yet.
+      // Tapping one packs it, in this list AND in the main list.
+      // =====================================================
+      const goDlg = $("goDlg");
+      function openGo() {
+        const todo = items.filter((i) => i.essential && !i.packed);
+        const list = $("goList");
+        list.replaceChildren();
+        if (!todo.length) {
+          showGoDone();
+        } else
+          todo.forEach((item) => {
+            const btn = el("button", "go-item");
+            btn.type = "button";
+            btn.innerHTML = `<span class="check">${CHECK_SVG}</span>`;
+            btn.append(el("span", "", item.name));
+            btn.addEventListener("click", () => {
+              btn.querySelector(".check").style.cssText =
+                "background:var(--accent);border-color:var(--accent)";
+              btn.querySelector("path").style.strokeDashoffset = "0";
+              item.packed = true;
+              refreshRow(rowFor(item.id), item); // keep the main list in sync
+              changed();
+              // let the tick finish drawing, then slide the card away
+              setTimeout(() => {
+                const gone = btn.animate(
+                  [
+                    { opacity: 1, transform: "none" },
+                    { opacity: 0, transform: "translateX(40px)" },
+                  ],
+                  { duration: 350, easing: "ease-in", fill: "forwards" },
+                );
+                gone.onfinish = () => {
+                  btn.remove();
+                  if (!list.children.length) showGoDone();
+                };
+              }, 450);
+            });
+            list.append(btn);
+          });
+        goDlg.showModal();
+      }
+      function showGoDone() {
+        const box = el("div", "go-done");
+        box.innerHTML = `<div class="ring">${icon("check")}</div><h3>Your essentials are packed</h3><p class="sub">Take your bag and move to higher ground. Stay safe.</p>`;
+        $("goList").replaceChildren(box);
+      }
+      $("goBtn").addEventListener("click", openGo);
+      $("goClose").addEventListener("click", () => goDlg.close());
+      goDlg.addEventListener("click", (e) => {
+        if (e.target === goDlg) goDlg.close();
+      });
+
+      // ---------- Toast ----------
+      let toastTimer;
+      function toast(message, actionLabel, action) {
+        const t = $("toast");
+        t.replaceChildren(el("span", "", message));
+        if (actionLabel) {
+          const b = el("button", "", actionLabel);
+          b.onclick = () => {
+            action();
+            t.classList.remove("show");
+          };
+          t.append(b);
+        }
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 4500);
+      }
+
+      // =====================================================
+      // 9. START
+      // =====================================================
+      $("locIcon").innerHTML = icon("pin");
+      $("goIcon").innerHTML = icon("bag");
+      $("saveIcon").innerHTML = icon("check");
+      load();
+      $("locIn").value = state.location;
+      drawAll();
+      if (!reduceMotion()) {
+        document
+          .querySelectorAll(".status, #goBtn, #progress, #filters, .cat")
+          .forEach((node, i) => {
+            node.animate(
+              [
+                { opacity: 0, transform: "translateY(22px)" },
+                { opacity: 1, transform: "none" },
+              ],
+              {
+                duration: 700,
+                delay: 250 + i * 70,
+                easing: "cubic-bezier(.22,1,.36,1)",
+                fill: "backwards",
+              },
+            );
+          });
+      }
+    </script>
+  </body>
+</html>
